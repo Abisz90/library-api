@@ -6,15 +6,15 @@ Féléves beadandó (levelező tagozat), leadási határidő: 2026. december 13.
 
 | # | Feladat | Állapot |
 |---|---------|---------|
-| 1 | Követelmények és domain modell | Kész (első változat) |
-| 2 | Architektúra-terv és CQRS | Kész (első változat) |
-| 3 | Szoftverterv (mappák, szekvenciadiagram, DTO-k) | Kész (első változat) |
+| 1 | Követelmények és domain modell | Kész |
+| 2 | Architektúra-terv és CQRS | Kész |
+| 3 | Szoftverterv (mappák, szekvenciadiagram, DTO-k) | Kész |
 | 4 | Rendszerterv és adatbázis-leírás | Kész |
 | 5 | REST API specifikáció | Kész |
 | 6 | Prototípus I – alap, adatbázis, CRUD | Kész |
 | 7 | Prototípus II – autentikáció és jogosultság | Kész |
-| 8 | Prototípus III – email, DI, logging, CORS | Folyamatban |
-| 9 | Prototípus IV – Redis, külső API, leadás | Nem kezdődött el |
+| 8 | Prototípus III – email, DI, logging, CORS | Kész |
+| 9 | Prototípus IV – Redis, külső API, leadás | Kész |
 
 ## Napló
 
@@ -43,3 +43,13 @@ Féléves beadandó (levelező tagozat), leadási határidő: 2026. december 13.
 - A tervezési dokumentáció kiegészítve a VI. fejezettel (autentikáció), a mappastruktúra és a végponttáblázat javítva.
 - A 8. feladatból a függőséginjektálás (container.ts) már elkészült az átalakítással.
 - Következő lépés: a 8. feladat többi része, vagyis az üdvözlő email, a naplózás és a CORS.
+
+### 2026-12-10
+- 8. feladat: a regisztrációkor üdvözlő email megy ki (Nodemailer, Handlebars sablon). A teszteléshez a docker-compose egy Mailpit fake SMTP-szervert is elindít, így nem kell külső fiók.
+- 8. feladat: a naplózás Winstonnal történik, a jelszavak és a tokenek nem kerülnek a naplóba. A CORS egyetlen, a `.env`-ben megadott origint enged.
+- Elkészült a kölcsönzés: indítás, visszavétel és listázás, a tervben szereplő üzleti szabályokkal (5-ös limit, késedelmi tiltás, 30 napos határidő).
+- 9. feladat: Redis cache a könyvlistán (cache-aside, 60 mp TTL). A kulcs könyv létrehozásakor, módosításakor, törlésekor, kölcsönzéskor és visszavételkor törlődik.
+- 9. feladat: könyv importálása ISBN alapján az Open Library API-ból; ha a külső szolgáltatás nem érhető el, a válasz 502.
+- 9. feladat: README a tesztfelhasználókkal, Postman-gyűjtemény és environment, kitöltött `.env.example`.
+- Az oktatói minták alapján a naplózót (ILogger) és a cache-t (ICacheService) az Application réteg interfészen keresztül, a konstruktorban kapja meg, így nem függ az Infrastructure rétegtől.
+- A tervezési dokumentáció kiegészítve: hibakódok, a prototípus eltérései a tervtől (Mailpit), továbbfejlesztési lehetőségek, cache-invalidálás.
