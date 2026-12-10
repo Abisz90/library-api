@@ -11,7 +11,11 @@ A tervezési dokumentáció: [docs/Tervezési dokumentáció.pdf](docs/Tervezés
    ```bash
    npm install
    ```
-2. Környezeti változók: másold le a `.env.example` fájlt `.env` néven, és töltsd ki.
+2. Környezeti változók: másold le a `.env.example` fájlt `.env` néven. A benne lévő értékek
+   helyi fejlesztéshez módosítás nélkül működnek (a `docker-compose.yml` is ezeket használja):
+   ```bash
+   cp .env.example .env
+   ```
 3. Adatbázis, Redis és a teszt SMTP-szerver (Mailpit) indítása Dockerrel:
    ```bash
    docker compose up -d
@@ -27,6 +31,36 @@ A tervezési dokumentáció: [docs/Tervezési dokumentáció.pdf](docs/Tervezés
    ```
 
 A szerver alapértelmezetten a `http://localhost:3000` címen fut. Állapotellenőrzés: `GET /health`.
+
+## Tesztfelhasználók
+
+| Szerepkör | Email | Jelszó | Létrehozás |
+|-----------|-------|--------|------------|
+| Admin (könyvtáros) | `admin@library.local` | `Admin12345` | Első indításkor automatikusan (a `.env` `ADMIN_*` értékeiből) |
+| Tag | `tag@library.local` | `Tag12345` | A Postman-gyűjtemény „Regisztráció (teszt tag)” kérése hozza létre |
+
+Ezek csak helyi tesztelésre szolgálnak, éles környezetben a `.env` értékeit le kell cserélni.
+
+## Postman-gyűjtemény
+
+A [postman/library-api.postman_collection.json](postman/library-api.postman_collection.json)
+fájl az összes végpontot tartalmazza, sikeres és hibás esetekkel (400, 401, 403, 404, 409).
+Importálás után a gyűjtemény sorrendben futtatható (Collection Runner): a bejelentkezések a
+tokeneket, a létrehozások az azonosítókat gyűjteményváltozókba mentik, és minden kérés
+ellenőrzi a várt státuszkódot. Üres adatbázissal érdemes futtatni, mert a regisztráció és a
+könyvek létrehozása második futtatásra már 409-et ad.
+
+Mellette a [postman/library-api.postman_environment.json](postman/library-api.postman_environment.json)
+egy „helyi fejlesztés” environment. Importálása nem kötelező (a gyűjtemény nélküle is fut), de
+ha ki van választva, a beállítások innen jönnek, és a kapott tokenek, azonosítók is ide mentődnek:
+
+- `baseUrl`: a szerver címe (alapértelmezetten `http://localhost:3000`)
+- `adminEmail`, `adminPassword`, `userEmail`, `userPassword`: a tesztfelhasználók belépési adatai
+- `adminToken`, `userToken`: a bejelentkezéskor kapott JWT-k; kézzel is beírhatók
+- `bookId`, `importedBookId`, `loanId`, `userId`, `tempUserId`: a létrehozott erőforrások azonosítói
+
+Más szerver vagy más belépési adatok esetén elég egy új environmentet létrehozni (vagy ezt
+módosítani), a gyűjteményhez nem kell hozzányúlni.
 
 ## Bejelentkezés és jogosultság
 
