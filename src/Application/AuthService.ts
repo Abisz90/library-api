@@ -9,6 +9,7 @@ import {
   UserResponseDto,
 } from "../Communication/dto/UserDto";
 import { UserMapper } from "../Communication/mappers/UserMapper";
+import type { EmailService } from "../Communication/EmailService";
 import { AppError } from "./errors";
 
 // A JWT-be csak azonosító és szerepkör kerül, érzékeny adat soha
@@ -21,7 +22,10 @@ export interface AuthTokenPayload {
 const BCRYPT_COST = 10;
 
 export class AuthService {
-  constructor(private readonly userRepository: IUserRepository) {}
+  constructor(
+    private readonly userRepository: IUserRepository,
+    private readonly emailService: EmailService,
+  ) {}
 
   async register(dto: RegisterDto): Promise<UserResponseDto> {
     if (await this.userRepository.existsByEmail(dto.email)) {
@@ -36,6 +40,17 @@ export class AuthService {
     const user = await this.userRepository.save(
       User.register(dto.name, dto.email, passwordHash),
     );
+
+    // Az üdvözlő email nem várakoztatja a választ, és ha a küldés nem sikerül,
+    // a regisztráció ettől még érvényes: a hibát csak naplózzuk.
+    this.emailService.sendWelcomeEmail(user.email, user.name).catch((error) => {
+      // Kapcsolódási hibánál a message üres lehet, ilyenkor a code (pl. ECONNREFUSED) mondja meg az okot.
+      const reason = [error?.code, error?.message].filter(Boolean).join(" ");
+      console.error(
+        `Az üdvözlő email küldése nem sikerült (userId=${user.id}): ${reason || "ismeretlen hiba"}`,
+      );
+    });
+
     return UserMapper.toResponseDto(user);
   }
 

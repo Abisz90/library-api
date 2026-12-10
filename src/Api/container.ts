@@ -2,6 +2,7 @@ import type { DataSource } from "typeorm";
 import { AuthService } from "../Application/AuthService";
 import { BookService } from "../Application/BookService";
 import { UserService } from "../Application/UserService";
+import { EmailService } from "../Communication/EmailService";
 import { Book } from "../Domain/Book";
 import { Loan } from "../Domain/Loan";
 import { User } from "../Domain/User";
@@ -21,15 +22,23 @@ export interface Controllers {
 /**
  * Az objektumok "összedrótozása" egy helyen (kézi Dependency Injection):
  * minden osztály a konstruktorán keresztül kapja meg, amire szüksége van
- * (Infrastructure → Application → Api).
+ * (Infrastructure, Communication → Application → Api).
  */
 export function buildControllers(dataSource: DataSource): Controllers {
   const bookRepository = new BookRepository(dataSource.getRepository(Book));
   const userRepository = new UserRepository(dataSource.getRepository(User));
   const loanRepository = new LoanRepository(dataSource.getRepository(Loan));
 
+  const emailService = new EmailService({
+    host: process.env.SMTP_HOST || "localhost",
+    port: Number(process.env.SMTP_PORT) || 1025,
+    user: process.env.SMTP_USER || undefined,
+    pass: process.env.SMTP_PASS || undefined,
+    from: process.env.SMTP_FROM || "Könyvtár <noreply@library.local>",
+  });
+
   return {
-    auth: new AuthController(new AuthService(userRepository)),
+    auth: new AuthController(new AuthService(userRepository, emailService)),
     books: new BookController(new BookService(bookRepository)),
     users: new UserController(new UserService(userRepository, loanRepository)),
   };
