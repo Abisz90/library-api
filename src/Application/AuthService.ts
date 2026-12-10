@@ -11,7 +11,7 @@ import {
 import { UserMapper } from "../Communication/mappers/UserMapper";
 import type { EmailService } from "../Communication/EmailService";
 import { AppError } from "./errors";
-import { logger } from "../Infrastructure/Logger";
+import type { ILogger } from "./ILogger";
 
 // A JWT-be csak azonosító és szerepkör kerül, érzékeny adat soha
 // (a payload aláírt, de nem titkosított, bárki el tudja olvasni).
@@ -26,6 +26,7 @@ export class AuthService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly emailService: EmailService,
+    private readonly logger: ILogger,
   ) {}
 
   async register(dto: RegisterDto): Promise<UserResponseDto> {
@@ -46,7 +47,7 @@ export class AuthService {
     // a regisztráció ettől még érvényes: a hibát csak naplózzuk.
     this.emailService.sendWelcomeEmail(user.email, user.name).catch((error) => {
       // Kapcsolódási hibánál a message üres lehet, ilyenkor a code (pl. ESOCKET) mondja meg az okot.
-      logger.warn("Az üdvözlő email küldése nem sikerült", {
+      this.logger.warn("Az üdvözlő email küldése nem sikerült", {
         userId: user.id,
         reason: [error?.code, error?.message].filter(Boolean).join(" ") || "ismeretlen hiba",
       });

@@ -11,6 +11,7 @@ import { User } from "../Domain/User";
 import { BookRepository } from "../Infrastructure/repositories/BookRepository";
 import { LoanRepository } from "../Infrastructure/repositories/LoanRepository";
 import { UserRepository } from "../Infrastructure/repositories/UserRepository";
+import { logger } from "../Infrastructure/Logger";
 import { RedisCacheService } from "../Infrastructure/RedisCacheService";
 import { AuthController } from "./controllers/AuthController";
 import { BookController } from "./controllers/BookController";
@@ -54,9 +55,9 @@ export function buildControllers(dataSource: DataSource): Controllers {
   });
 
   return {
-    auth: new AuthController(new AuthService(userRepository, emailService)),
+    auth: new AuthController(new AuthService(userRepository, emailService, logger)),
     books: new BookController(
-      new BookService(bookRepository, cache, openLibraryClient),
+      new BookService(bookRepository, cache, openLibraryClient, logger),
     ),
     loans: new LoanController(
       new LoanService(loanRepository, bookRepository, userRepository, cache),

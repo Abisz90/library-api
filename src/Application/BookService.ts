@@ -10,6 +10,7 @@ import { BookMapper } from "../Communication/mappers/BookMapper";
 import { OpenLibraryError, type OpenLibraryClient } from "../Communication/OpenLibraryClient";
 import { AppError } from "./errors";
 import type { ICacheService } from "./ICacheService";
+import type { ILogger } from "./ILogger";
 
 // A könyvlista cache-kulcsa. Minden olyan műveletnél törölni kell, ami a listát
 // megváltoztatja (könyv létrehozása, módosítása, törlése, kölcsönzés, visszavétel).
@@ -20,6 +21,7 @@ export class BookService {
     private readonly bookRepository: IBookRepository,
     private readonly cache: ICacheService,
     private readonly openLibrary: OpenLibraryClient,
+    private readonly logger: ILogger,
   ) {}
 
   // Cache-aside: először a cache-ben keres, ha nincs ott, az adatbázisból tölti be és elmenti.
@@ -63,8 +65,11 @@ export class BookService {
     try {
       data = await this.openLibrary.findByIsbn(dto.isbn);
     } catch (error) {
-      // A hiba okát az OpenLibraryClient már naplózta.
       if (!(error instanceof OpenLibraryError)) throw error;
+      this.logger.warn(error.message, {
+        isbn: dto.isbn,
+        ...(error.reason && { reason: error.reason }),
+      });
       throw new AppError(
         502,
         "EXTERNAL_API_ERROR",

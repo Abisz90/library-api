@@ -1,21 +1,19 @@
 import type { NewBookData } from "../Domain/Book";
-import { logger } from "../Infrastructure/Logger";
 
 /** Az Open Library nem érhető el, vagy nem értelmezhető választ adott. */
 export class OpenLibraryError extends Error {
-  constructor(message: string) {
+  /** A technikai ok a naplóhoz (pl. "fetch failed: ECONNREFUSED"); a válaszba nem kerül. */
+  readonly reason?: string;
+
+  constructor(message: string, cause?: unknown) {
     super(message);
     this.name = "OpenLibraryError";
+    // A fetch hálózati hibájánál a valódi ok (pl. ECONNREFUSED) a cause-ban van.
+    const inner = (cause as { cause?: { code?: string } } | undefined)?.cause?.code;
+    if (cause instanceof Error) {
+      this.reason = [cause.message, inner].filter(Boolean).join(": ");
+    }
   }
-}
-
-// A hiba okát itt naplózzuk, a hívó (BookService) már csak 502-es választ készít belőle.
-function failure(message: string, isbn: string, cause?: unknown): OpenLibraryError {
-  // A fetch hálózati hibájánál a valódi ok (pl. ECONNREFUSED) a cause-ban van.
-  const inner = (cause as { cause?: { code?: string } } | undefined)?.cause?.code;
-  const reason = cause instanceof Error ? [cause.message, inner].filter(Boolean).join(": ") : undefined;
-  logger.warn(message, { isbn, ...(reason && { reason }) });
-  return new OpenLibraryError(message);
 }
 
 // Az Open Library Books API válaszának az a része, amit felhasználunk.
@@ -47,17 +45,17 @@ export class OpenLibraryClient {
       // Időkorlát nélkül egy lassú külső szolgáltatás a mi kérésünket is feltartaná.
       response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch (error) {
-      throw failure("Az Open Library nem érhető el.", isbn, error);
+      throw new OpenLibraryError("Az Open Library nem érhető el.", error);
     }
     if (!response.ok) {
-      throw failure(`Az Open Library hibát adott vissza (HTTP ${response.status}).`, isbn);
+      throw new OpenLibraryError(`Az Open Library hibát adott vissza (HTTP ${response.status}).`);
     }
 
     let body: Record<string, OpenLibraryBook>;
     try {
       body = (await response.json()) as Record<string, OpenLibraryBook>;
     } catch (error) {
-      throw failure("Az Open Library válasza nem érvényes JSON.", isbn, error);
+      throw new OpenLibraryError("Az Open Library válasza nem érvényes JSON.", error);
     }
 
     // Ismeretlen ISBN esetén a válasz egy üres objektum.
