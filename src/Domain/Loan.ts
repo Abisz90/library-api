@@ -8,7 +8,10 @@ import {
 import { Copy } from "./Copy";
 import { User } from "./User";
 
+// Automatikus határidő: a kölcsönzés napjától számított 30 nap.
 export const LOAN_PERIOD_DAYS = 30;
+// Kölcsönzési limit: egy tagnak egyszerre legfeljebb 5 aktív kölcsönzése lehet.
+export const MAX_ACTIVE_LOANS = 5;
 
 @Entity("loans")
 export class Loan {
@@ -44,5 +47,21 @@ export class Loan {
 
   isOverdue(now: Date = new Date()): boolean {
     return this.isActive() && this.dueDate < now;
+  }
+
+  // Új kölcsönzés egy (már kikölcsönzött állapotba tett) példányra, automatikus határidővel.
+  static start(userId: number, copy: Copy, now: Date = new Date()): Loan {
+    const loan = new Loan();
+    loan.userId = userId;
+    loan.copyId = copy.id;
+    loan.copy = copy;
+    loan.borrowedAt = now;
+    loan.dueDate = new Date(now.getTime() + LOAN_PERIOD_DAYS * 24 * 60 * 60 * 1000);
+    loan.returnedAt = null;
+    return loan;
+  }
+
+  markReturned(now: Date = new Date()): void {
+    this.returnedAt = now;
   }
 }

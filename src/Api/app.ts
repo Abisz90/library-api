@@ -7,6 +7,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
 import { authRoutes } from "./routes/authRoutes";
 import { bookRoutes } from "./routes/bookRoutes";
+import { loanRoutes } from "./routes/loanRoutes";
 import { userRoutes } from "./routes/userRoutes";
 
 /** Az Express alkalmazás összeállítása. Adatbázis nélkül is létrehozható (tesztekhez). */
@@ -23,6 +24,7 @@ export function createApp(controllers: Controllers): Express {
 
   app.use("/api/v1/auth", authRoutes(controllers.auth));
   app.use("/api/v1/books", bookRoutes(controllers.books));
+  app.use("/api/v1/loans", loanRoutes(controllers.loans));
   app.use("/api/v1/users", userRoutes(controllers.users));
 
   // Nem létező útvonalak (404)

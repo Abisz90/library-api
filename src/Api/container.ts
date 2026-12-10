@@ -1,6 +1,7 @@
 import type { DataSource } from "typeorm";
 import { AuthService } from "../Application/AuthService";
 import { BookService } from "../Application/BookService";
+import { LoanService } from "../Application/LoanService";
 import { UserService } from "../Application/UserService";
 import { EmailService } from "../Communication/EmailService";
 import { Book } from "../Domain/Book";
@@ -11,11 +12,13 @@ import { LoanRepository } from "../Infrastructure/repositories/LoanRepository";
 import { UserRepository } from "../Infrastructure/repositories/UserRepository";
 import { AuthController } from "./controllers/AuthController";
 import { BookController } from "./controllers/BookController";
+import { LoanController } from "./controllers/LoanController";
 import { UserController } from "./controllers/UserController";
 
 export interface Controllers {
   auth: AuthController;
   books: BookController;
+  loans: LoanController;
   users: UserController;
 }
 
@@ -40,6 +43,9 @@ export function buildControllers(dataSource: DataSource): Controllers {
   return {
     auth: new AuthController(new AuthService(userRepository, emailService)),
     books: new BookController(new BookService(bookRepository)),
+    loans: new LoanController(
+      new LoanService(loanRepository, bookRepository, userRepository),
+    ),
     users: new UserController(new UserService(userRepository, loanRepository)),
   };
 }

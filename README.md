@@ -103,6 +103,9 @@ migrációval: ezt a szerver a séma szinkronizálása után futtatja.
 | POST | `/api/v1/books` | Új könyv és példányainak felvétele | Admin | 201 |
 | PATCH | `/api/v1/books/:id` | Könyv adatainak részleges módosítása | Admin | 200 |
 | DELETE | `/api/v1/books/:id` | Könyv logikai törlése | Admin | 204 |
+| GET | `/api/v1/loans` | Kölcsönzések: tagnak a sajátjai, adminnak az összes | Felhasználó/Admin | 200 |
+| POST | `/api/v1/loans` | Kölcsönzés indítása egy könyv szabad példányára (`{"bookId": 1}`) | Felhasználó/Admin | 201 |
+| PATCH | `/api/v1/loans/:id/return` | Könyvpéldány visszavételének rögzítése | Admin | 200 |
 | PATCH | `/api/v1/users/:id/role` | Felhasználó szerepkörének módosítása | Admin | 200 |
 | DELETE | `/api/v1/users/:id` | Felhasználó logikai törlése | Admin | 204 |
 

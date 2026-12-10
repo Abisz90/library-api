@@ -22,7 +22,7 @@ export const authMiddleware = (
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return next(
-      new AppError(401, "UNAUTHORIZED", "Hiányzó bejelentkezési token."),
+      new AppError(401, "UNAUTHORIZED", "Bejelentkezés szükséges."),
     );
   }
 

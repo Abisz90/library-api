@@ -36,4 +36,17 @@ export class Copy {
   isAvailable(): boolean {
     return this.status === "available";
   }
+
+  // Elérhetőségi szabály: csak szabad példány kölcsönözhető ki.
+  borrow(): void {
+    if (!this.isAvailable()) {
+      throw new Error(`A(z) ${this.inventoryCode} példány nem szabad.`);
+    }
+    this.status = "borrowed";
+  }
+
+  // Visszavételkor a példány újra kölcsönözhető.
+  markAvailable(): void {
+    this.status = "available";
+  }
 }

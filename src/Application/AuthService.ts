@@ -82,7 +82,7 @@ export class AuthService {
     const user = await this.userRepository.findById(userId);
     // Ha a felhasználót a token kiadása óta törölték, a token sem érvényes.
     if (!user) {
-      throw new AppError(401, "UNAUTHORIZED", "A felhasználó már nem létezik.");
+      throw new AppError(401, "UNAUTHORIZED", "Bejelentkezés szükséges.");
     }
     return UserMapper.toResponseDto(user);
   }
