@@ -51,6 +51,16 @@ változója adja meg (például `http://localhost:5173`). Ha nincs megadva, más
 böngészős kérést az API nem engedélyez, és indításkor figyelmeztetést naplóz. A CORS csak a
 böngészőkre vonatkozik, a Postman és a curl ettől függetlenül működik.
 
+## Gyorsítótár (Redis)
+
+A könyvlista (`GET /api/v1/books`) cache-aside mintával a Redisben tárolódik `REDIS_TTL`
+másodpercig (alapértelmezetten 60). A kulcs törlődik, ha a lista tartalma megváltozik:
+könyv létrehozásakor, módosításakor és törlésekor, valamint kölcsönzéskor és visszavételkor
+(ezek az elérhető példányok számát változtatják meg).
+
+Ha a Redis nem fut, az API cache nélkül, közvetlenül az adatbázisból szolgálja ki a kéréseket,
+és ezt egyszer figyelmeztetésként naplózza. A Redis újraindulása után a cache magától újra működik.
+
 ## Email-küldés tesztelése (fake SMTP)
 
 A rendszer regisztrációkor üdvözlő emailt küld. Fejlesztés és tesztelés közben nem kell hozzá

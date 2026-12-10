@@ -10,6 +10,7 @@ import { User } from "../Domain/User";
 import { BookRepository } from "../Infrastructure/repositories/BookRepository";
 import { LoanRepository } from "../Infrastructure/repositories/LoanRepository";
 import { UserRepository } from "../Infrastructure/repositories/UserRepository";
+import { RedisCacheService } from "../Infrastructure/RedisCacheService";
 import { AuthController } from "./controllers/AuthController";
 import { BookController } from "./controllers/BookController";
 import { LoanController } from "./controllers/LoanController";
@@ -32,6 +33,13 @@ export function buildControllers(dataSource: DataSource): Controllers {
   const userRepository = new UserRepository(dataSource.getRepository(User));
   const loanRepository = new LoanRepository(dataSource.getRepository(Loan));
 
+  const cache = new RedisCacheService({
+    host: process.env.REDIS_HOST || "localhost",
+    port: Number(process.env.REDIS_PORT) || 6379,
+    ttlSeconds: Number(process.env.REDIS_TTL) || 60,
+  });
+  cache.connect();
+
   const emailService = new EmailService({
     host: process.env.SMTP_HOST || "localhost",
     port: Number(process.env.SMTP_PORT) || 1025,
@@ -42,9 +50,9 @@ export function buildControllers(dataSource: DataSource): Controllers {
 
   return {
     auth: new AuthController(new AuthService(userRepository, emailService)),
-    books: new BookController(new BookService(bookRepository)),
+    books: new BookController(new BookService(bookRepository, cache)),
     loans: new LoanController(
-      new LoanService(loanRepository, bookRepository, userRepository),
+      new LoanService(loanRepository, bookRepository, userRepository, cache),
     ),
     users: new UserController(new UserService(userRepository, loanRepository)),
   };

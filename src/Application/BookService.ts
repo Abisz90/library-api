@@ -7,13 +7,26 @@ import {
 } from "../Communication/dto/BookDto";
 import { BookMapper } from "../Communication/mappers/BookMapper";
 import { AppError } from "./errors";
+import type { ICacheService } from "./ICacheService";
+
+// A könyvlista cache-kulcsa. Minden olyan műveletnél törölni kell, ami a listát
+// megváltoztatja (könyv létrehozása, módosítása, törlése, kölcsönzés, visszavétel).
+export const BOOK_LIST_CACHE_KEY = "books:list";
 
 export class BookService {
-  constructor(private readonly bookRepository: IBookRepository) {}
+  constructor(
+    private readonly bookRepository: IBookRepository,
+    private readonly cache: ICacheService,
+  ) {}
 
+  // Cache-aside: először a cache-ben keres, ha nincs ott, az adatbázisból tölti be és elmenti.
   async listBooks(): Promise<BookResponseDto[]> {
-    const books = await this.bookRepository.findAll();
-    return BookMapper.toResponseDtoList(books);
+    const cached = await this.cache.get<BookResponseDto[]>(BOOK_LIST_CACHE_KEY);
+    if (cached) return cached;
+
+    const books = BookMapper.toResponseDtoList(await this.bookRepository.findAll());
+    await this.cache.set(BOOK_LIST_CACHE_KEY, books);
+    return books;
   }
 
   async getBook(id: number): Promise<BookResponseDto> {
@@ -45,12 +58,14 @@ export class BookService {
     );
 
     const saved = await this.bookRepository.save(book);
+    await this.cache.delete(BOOK_LIST_CACHE_KEY);
     return BookMapper.toResponseDto(saved);
   }
 
   async updateBook(id: number, dto: UpdateBookDto): Promise<BookResponseDto> {
     await this.findExistingBook(id);
     const updated = await this.bookRepository.update(id, dto);
+    await this.cache.delete(BOOK_LIST_CACHE_KEY);
     return BookMapper.toResponseDto(updated as Book);
   }
 
@@ -64,6 +79,7 @@ export class BookService {
       );
     }
     await this.bookRepository.softDelete(id);
+    await this.cache.delete(BOOK_LIST_CACHE_KEY);
   }
 
   private async findExistingBook(id: number): Promise<Book> {

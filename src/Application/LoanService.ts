@@ -5,13 +5,16 @@ import type { BorrowerStatus, ILoanRepository } from "../Domain/ILoanRepository"
 import type { IUserRepository } from "../Domain/IUserRepository";
 import { Loan, MAX_ACTIVE_LOANS } from "../Domain/Loan";
 import type { UserRole } from "../Domain/User";
+import { BOOK_LIST_CACHE_KEY } from "./BookService";
 import { AppError } from "./errors";
+import type { ICacheService } from "./ICacheService";
 
 export class LoanService {
   constructor(
     private readonly loanRepository: ILoanRepository,
     private readonly bookRepository: IBookRepository,
     private readonly userRepository: IUserRepository,
+    private readonly cache: ICacheService,
   ) {}
 
   // Tag: csak a saját kölcsönzései; admin: az összes kölcsönzés.
@@ -45,6 +48,8 @@ export class LoanService {
     if (!loan) {
       throw new AppError(409, "NO_AVAILABLE_COPY", "A könyvnek jelenleg nincs szabad példánya.");
     }
+    // A könyvlistában szereplő availableCopies megváltozott.
+    await this.cache.delete(BOOK_LIST_CACHE_KEY);
     return LoanMapper.toResponseDto(await this.findExistingLoan(loan.id));
   }
 
@@ -54,6 +59,7 @@ export class LoanService {
     if (!loan.isActive() || !(await this.loanRepository.completeReturn(id, new Date()))) {
       throw new AppError(409, "LOAN_ALREADY_RETURNED", "A kölcsönzést már lezárták.");
     }
+    await this.cache.delete(BOOK_LIST_CACHE_KEY);
     return LoanMapper.toResponseDto(await this.findExistingLoan(id));
   }
 
