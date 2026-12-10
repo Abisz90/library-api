@@ -111,6 +111,7 @@ migrációval: ezt a szerver a séma szinkronizálása után futtatja.
 | GET | `/api/v1/books` | Könyvek listázása | Publikus | 200 |
 | GET | `/api/v1/books/:id` | Egy könyv adatai | Publikus | 200 |
 | POST | `/api/v1/books` | Új könyv és példányainak felvétele | Admin | 201 |
+| POST | `/api/v1/books/import` | Könyv importálása ISBN alapján az Open Libraryből (`{"isbn": "...", "copyCount": 1}`) | Admin | 201 |
 | PATCH | `/api/v1/books/:id` | Könyv adatainak részleges módosítása | Admin | 200 |
 | DELETE | `/api/v1/books/:id` | Könyv logikai törlése | Admin | 204 |
 | GET | `/api/v1/loans` | Kölcsönzések: tagnak a sajátjai, adminnak az összes | Felhasználó/Admin | 200 |

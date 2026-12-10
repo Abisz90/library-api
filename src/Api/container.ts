@@ -4,6 +4,7 @@ import { BookService } from "../Application/BookService";
 import { LoanService } from "../Application/LoanService";
 import { UserService } from "../Application/UserService";
 import { EmailService } from "../Communication/EmailService";
+import { OpenLibraryClient } from "../Communication/OpenLibraryClient";
 import { Book } from "../Domain/Book";
 import { Loan } from "../Domain/Loan";
 import { User } from "../Domain/User";
@@ -40,6 +41,10 @@ export function buildControllers(dataSource: DataSource): Controllers {
   });
   cache.connect();
 
+  const openLibraryClient = new OpenLibraryClient(
+    process.env.OPEN_LIBRARY_API_URL || "https://openlibrary.org",
+  );
+
   const emailService = new EmailService({
     host: process.env.SMTP_HOST || "localhost",
     port: Number(process.env.SMTP_PORT) || 1025,
@@ -50,7 +55,9 @@ export function buildControllers(dataSource: DataSource): Controllers {
 
   return {
     auth: new AuthController(new AuthService(userRepository, emailService)),
-    books: new BookController(new BookService(bookRepository, cache)),
+    books: new BookController(
+      new BookService(bookRepository, cache, openLibraryClient),
+    ),
     loans: new LoanController(
       new LoanService(loanRepository, bookRepository, userRepository, cache),
     ),

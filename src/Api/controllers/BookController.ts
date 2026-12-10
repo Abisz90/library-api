@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { BookService } from "../../Application/BookService";
-import { CreateBookDto, UpdateBookDto } from "../../Communication/dto/BookDto";
+import { CreateBookDto, ImportBookDto, UpdateBookDto } from "../../Communication/dto/BookDto";
 import {
   Body,
   checkInteger,
@@ -28,6 +28,12 @@ export class BookController {
   create = async (req: Request, res: Response): Promise<void> => {
     const dto = validateCreateBook(req.body);
     res.status(201).json(await this.bookService.createBook(dto));
+  };
+
+  // POST /api/v1/books/import
+  importByIsbn = async (req: Request, res: Response): Promise<void> => {
+    const dto = validateImportBook(req.body);
+    res.status(201).json(await this.bookService.importBook(dto));
   };
 
   // PATCH /api/v1/books/:id
@@ -73,12 +79,8 @@ function trimOrNull(value: unknown): string | null {
   return typeof value === "string" ? value.trim() : null;
 }
 
-function validateCreateBook(rawBody: unknown): CreateBookDto {
-  const body = ensureObject(rawBody);
-  const errors: string[] = [];
-
-  checkString(body, "title", 255, errors);
-  checkString(body, "author", 255, errors);
+// Az ISBN és a példányszám ellenőrzése (létrehozásnál és importnál is).
+function checkIsbnAndCopyCount(body: Body, errors: string[]): void {
   checkString(body, "isbn", 20, errors);
   if (typeof body.isbn === "string" && body.isbn.trim() !== "") {
     if (!isValidIsbn(normalizeIsbn(body.isbn))) {
@@ -86,6 +88,23 @@ function validateCreateBook(rawBody: unknown): CreateBookDto {
     }
   }
   checkInteger(body, "copyCount", 1, 100, errors);
+}
+
+function validateImportBook(rawBody: unknown): ImportBookDto {
+  const body = ensureObject(rawBody);
+  const errors: string[] = [];
+  checkIsbnAndCopyCount(body, errors);
+  if (errors.length > 0) throw validationError(errors);
+  return { isbn: normalizeIsbn(body.isbn as string), copyCount: body.copyCount as number };
+}
+
+function validateCreateBook(rawBody: unknown): CreateBookDto {
+  const body = ensureObject(rawBody);
+  const errors: string[] = [];
+
+  checkString(body, "title", 255, errors);
+  checkString(body, "author", 255, errors);
+  checkIsbnAndCopyCount(body, errors);
   checkOptionalFields(body, errors);
 
   if (errors.length > 0) throw validationError(errors);

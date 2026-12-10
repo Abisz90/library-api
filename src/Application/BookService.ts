@@ -1,11 +1,13 @@
-import { Book } from "../Domain/Book";
+import { Book, NewBookData } from "../Domain/Book";
 import type { IBookRepository } from "../Domain/IBookRepository";
 import {
   BookResponseDto,
   CreateBookDto,
+  ImportBookDto,
   UpdateBookDto,
 } from "../Communication/dto/BookDto";
 import { BookMapper } from "../Communication/mappers/BookMapper";
+import { OpenLibraryError, type OpenLibraryClient } from "../Communication/OpenLibraryClient";
 import { AppError } from "./errors";
 import type { ICacheService } from "./ICacheService";
 
@@ -17,6 +19,7 @@ export class BookService {
   constructor(
     private readonly bookRepository: IBookRepository,
     private readonly cache: ICacheService,
+    private readonly openLibrary: OpenLibraryClient,
   ) {}
 
   // Cache-aside: először a cache-ben keres, ha nincs ott, az adatbázisból tölti be és elmenti.
@@ -35,15 +38,8 @@ export class BookService {
   }
 
   async createBook(dto: CreateBookDto): Promise<BookResponseDto> {
-    if (await this.bookRepository.existsByIsbn(dto.isbn)) {
-      throw new AppError(
-        409,
-        "ISBN_ALREADY_EXISTS",
-        "Ezzel az ISBN számmal már létezik könyv.",
-      );
-    }
-
-    const book = Book.create(
+    await this.ensureIsbnIsFree(dto.isbn);
+    return this.saveNewBook(
       {
         title: dto.title,
         author: dto.author,
@@ -56,10 +52,33 @@ export class BookService {
       },
       dto.copyCount,
     );
+  }
 
-    const saved = await this.bookRepository.save(book);
-    await this.cache.delete(BOOK_LIST_CACHE_KEY);
-    return BookMapper.toResponseDto(saved);
+  // Könyv felvétele az Open Library adatai alapján.
+  async importBook(dto: ImportBookDto): Promise<BookResponseDto> {
+    // Előbb a saját adatbázist nézzük, így fölösleges külső hívás sem történik.
+    await this.ensureIsbnIsFree(dto.isbn);
+
+    let data: NewBookData | null;
+    try {
+      data = await this.openLibrary.findByIsbn(dto.isbn);
+    } catch (error) {
+      // A hiba okát az OpenLibraryClient már naplózta.
+      if (!(error instanceof OpenLibraryError)) throw error;
+      throw new AppError(
+        502,
+        "EXTERNAL_API_ERROR",
+        "A külső könyvadatbázis (Open Library) jelenleg nem érhető el, próbáld újra később.",
+      );
+    }
+    if (!data) {
+      throw new AppError(
+        404,
+        "ISBN_NOT_FOUND_EXTERNAL",
+        "Ezzel az ISBN számmal nem található könyv az Open Library adatbázisában.",
+      );
+    }
+    return this.saveNewBook(data, dto.copyCount);
   }
 
   async updateBook(id: number, dto: UpdateBookDto): Promise<BookResponseDto> {
@@ -80,6 +99,18 @@ export class BookService {
     }
     await this.bookRepository.softDelete(id);
     await this.cache.delete(BOOK_LIST_CACHE_KEY);
+  }
+
+  private async ensureIsbnIsFree(isbn: string): Promise<void> {
+    if (await this.bookRepository.existsByIsbn(isbn)) {
+      throw new AppError(409, "ISBN_ALREADY_EXISTS", "Ezzel az ISBN számmal már létezik könyv.");
+    }
+  }
+
+  private async saveNewBook(data: NewBookData, copyCount: number): Promise<BookResponseDto> {
+    const saved = await this.bookRepository.save(Book.create(data, copyCount));
+    await this.cache.delete(BOOK_LIST_CACHE_KEY);
+    return BookMapper.toResponseDto(saved);
   }
 
   private async findExistingBook(id: number): Promise<Book> {

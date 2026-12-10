@@ -10,6 +10,11 @@ export interface CreateBookDto {
   copyCount: number;
 }
 
+export interface ImportBookDto {
+  isbn: string;
+  copyCount: number;
+}
+
 export interface UpdateBookDto {
   title?: string;
   author?: string;

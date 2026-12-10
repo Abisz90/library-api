@@ -12,6 +12,7 @@ export function bookRoutes(controller: BookController): Router {
 
   // Csak admin: a katalógus módosítása
   router.post("/", authMiddleware, adminMiddleware, controller.create);
+  router.post("/import", authMiddleware, adminMiddleware, controller.importByIsbn);
   router.patch("/:id", authMiddleware, adminMiddleware, controller.update);
   router.delete("/:id", authMiddleware, adminMiddleware, controller.remove);
 
