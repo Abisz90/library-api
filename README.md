@@ -12,7 +12,7 @@ A tervezési dokumentáció: [docs/Tervezési dokumentáció.pdf](docs/Tervezés
    npm install
    ```
 2. Környezeti változók: másold le a `.env.example` fájlt `.env` néven, és töltsd ki.
-3. Adatbázis és Redis indítása Dockerrel:
+3. Adatbázis, Redis és a teszt SMTP-szerver (Mailpit) indítása Dockerrel:
    ```bash
    docker compose up -d
    ```
@@ -43,6 +43,37 @@ Authorization: Bearer <token>
 ```
 
 Token nélkül vagy lejárt tokennel a válasz `401`, admin jog nélkül `403`.
+
+## Email-küldés tesztelése (fake SMTP)
+
+A rendszer regisztrációkor üdvözlő emailt küld. Fejlesztés és tesztelés közben nem kell hozzá
+valódi postafiók: a `docker compose up` egy [Mailpit](https://mailpit.axllent.org/) konténert
+(`library-mailpit`) is elindít. Ez egy helyi, hamis SMTP-szerver. Fogadja az alkalmazás leveleit,
+de **nem kézbesíti őket valódi címre**, hanem egy webes felületen megjeleníti.
+
+- SMTP: `localhost:1025` (titkosítás nélkül, bármilyen felhasználónév és jelszó elfogadva)
+- Webes felület a beérkezett levelekhez: **http://localhost:8025**
+
+A levelek csak a konténer memóriájában tárolódnak, újraindításkor elvesznek.
+
+A `.env.example` SMTP-beállításai alapból a Mailpitre mutatnak:
+
+```
+SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_USER=teszt
+SMTP_PASS=teszt
+SMTP_FROM="Könyvtár <noreply@library.local>"
+```
+
+Más szolgáltatóra (Mailtrap, Ethereal vagy éles SMTP-szerver) a kód módosítása nélkül át lehet
+állni: csak az `SMTP_*` értékeket kell átírni a `.env` fájlban. A titkosítás módját a port
+határozza meg, külön beállítani nem kell: a 465-ös porton a kapcsolat kezdettől SSL/TLS-sel
+titkosított, a többi porton (például 587) a szerver támogatása esetén STARTTLS-sel vált át
+titkosítottra. Gmail esetén (és sok más szolgáltatónál) a fiók jelszava helyett alkalmazásjelszó kell.
+
+Ha az email küldése nem sikerül (például nem fut az SMTP-szerver), a regisztráció ettől még
+sikeres, a hibát a szerver csak naplózza.
 
 ## Adatbázis-séma
 
