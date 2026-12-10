@@ -44,6 +44,13 @@ Authorization: Bearer <token>
 
 Token nélkül vagy lejárt tokennel a válasz `401`, admin jog nélkül `403`.
 
+## CORS
+
+Böngészőből csak egyetlen frontend-origin hívhatja az API-t, ezt a `.env` `CORS_ORIGIN`
+változója adja meg (például `http://localhost:5173`). Ha nincs megadva, más originről érkező
+böngészős kérést az API nem engedélyez, és indításkor figyelmeztetést naplóz. A CORS csak a
+böngészőkre vonatkozik, a Postman és a curl ettől függetlenül működik.
+
 ## Email-küldés tesztelése (fake SMTP)
 
 A rendszer regisztrációkor üdvözlő emailt küld. Fejlesztés és tesztelés közben nem kell hozzá
