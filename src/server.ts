@@ -3,6 +3,7 @@ import "dotenv/config";
 import { createApp } from "./Api/app";
 import { buildControllers } from "./Api/container";
 import { AppDataSource } from "./Infrastructure/dataSource";
+import { logger } from "./Infrastructure/Logger";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -13,21 +14,21 @@ async function main(): Promise<void> {
   }
 
   await AppDataSource.initialize();
-  console.log("Adatbázis-kapcsolat létrejött.");
+  logger.info("Adatbázis-kapcsolat létrejött.");
 
   // Adatbetöltő migrációk (kezdő admin) a séma szinkronizálása után.
   const executed = await AppDataSource.runMigrations();
   for (const migration of executed) {
-    console.log(`Migráció lefutott: ${migration.name}`);
+    logger.info("Migráció lefutott", { migration: migration.name });
   }
 
   const app = createApp(buildControllers(AppDataSource));
   app.listen(PORT, () => {
-    console.log(`Szerver elindult: http://localhost:${PORT}`);
+    logger.info(`Szerver elindult: http://localhost:${PORT}`);
   });
 }
 
 main().catch((error) => {
-  console.error("Indítási hiba:", error);
+  logger.error("Indítási hiba", { error });
   process.exit(1);
 });

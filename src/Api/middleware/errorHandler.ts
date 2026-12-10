@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../../Application/errors";
+import { logger } from "../../Infrastructure/Logger";
 
 export const errorHandler = (
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void => {
@@ -32,7 +33,12 @@ export const errorHandler = (
     return;
   }
 
-  console.error("Nem kezelt szerverhiba:", err);
+  // A kérés törzsét és fejléceit szándékosan nem naplózzuk (jelszó, token lehet bennük).
+  logger.error("Nem kezelt szerverhiba", {
+    method: req.method,
+    url: req.originalUrl,
+    error: err,
+  });
   res.status(500).json({
     error: {
       code: "INTERNAL_SERVER_ERROR",

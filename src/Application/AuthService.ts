@@ -11,6 +11,7 @@ import {
 import { UserMapper } from "../Communication/mappers/UserMapper";
 import type { EmailService } from "../Communication/EmailService";
 import { AppError } from "./errors";
+import { logger } from "../Infrastructure/Logger";
 
 // A JWT-be csak azonosító és szerepkör kerül, érzékeny adat soha
 // (a payload aláírt, de nem titkosított, bárki el tudja olvasni).
@@ -44,11 +45,11 @@ export class AuthService {
     // Az üdvözlő email nem várakoztatja a választ, és ha a küldés nem sikerül,
     // a regisztráció ettől még érvényes: a hibát csak naplózzuk.
     this.emailService.sendWelcomeEmail(user.email, user.name).catch((error) => {
-      // Kapcsolódási hibánál a message üres lehet, ilyenkor a code (pl. ECONNREFUSED) mondja meg az okot.
-      const reason = [error?.code, error?.message].filter(Boolean).join(" ");
-      console.error(
-        `Az üdvözlő email küldése nem sikerült (userId=${user.id}): ${reason || "ismeretlen hiba"}`,
-      );
+      // Kapcsolódási hibánál a message üres lehet, ilyenkor a code (pl. ESOCKET) mondja meg az okot.
+      logger.warn("Az üdvözlő email küldése nem sikerült", {
+        userId: user.id,
+        reason: [error?.code, error?.message].filter(Boolean).join(" ") || "ismeretlen hiba",
+      });
     });
 
     return UserMapper.toResponseDto(user);
