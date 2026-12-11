@@ -52,14 +52,14 @@ Ezek csak helyi tesztelésre szolgálnak, éles környezetben a `.env` értékei
 
 ## Postman-gyűjtemény
 
-A [postman/library-api.postman_collection.json](postman/library-api.postman_collection.json)
+A [library-api.postman_collection.json](library-api.postman_collection.json)
 fájl az összes végpontot tartalmazza, sikeres és hibás esetekkel (400, 401, 403, 404, 409).
 Importálás után a gyűjtemény sorrendben futtatható (Collection Runner): a bejelentkezések a
 tokeneket, a létrehozások az azonosítókat gyűjteményváltozókba mentik, és minden kérés
 ellenőrzi a várt státuszkódot. Üres adatbázissal érdemes futtatni, mert a regisztráció és a
 könyvek létrehozása második futtatásra már 409-et ad.
 
-Mellette a [postman/library-api.postman_environment.json](postman/library-api.postman_environment.json)
+Mellette a [library-api.postman_environment.json](library-api.postman_environment.json)
 egy „helyi fejlesztés” environment. Importálása nem kötelező (a gyűjtemény nélküle is fut), de
 ha ki van választva, a beállítások innen jönnek, és a kapott tokenek, azonosítók is ide mentődnek:
 
