@@ -5,6 +5,15 @@ Technológiák: Node.js, TypeScript, Express, TypeORM, PostgreSQL, Redis.
 
 A tervezési dokumentáció: [docs/Tervezési dokumentáció.pdf](docs/Tervezési%20dokumentáció.pdf)
 
+## Előfeltételek
+
+- **Node.js 20 vagy újabb** (és a hozzá tartozó npm). A `redis` és a `nodemailer` csomag
+  régebbi verzión nem fut. Ellenőrzés: `node -v`
+- **Docker** a **Docker Compose v2**-vel (a `docker compose` parancs, pl. Docker Desktop)
+- Szabad portok: `3000` (API), `5432` (PostgreSQL), `6379` (Redis), `1025` és `8025` (Mailpit)
+- Internetkapcsolat a könyvimporthoz (`POST /api/v1/books/import`, Open Library API).
+  Nélküle az API ettől még működik, az import végpont 502-t ad.
+
 ## Futtatás
 
 1. Függőségek telepítése:
