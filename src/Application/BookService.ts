@@ -14,7 +14,7 @@ import type { ILogger } from "./ILogger";
 
 // A könyvlista cache-kulcsa. Minden olyan műveletnél törölni kell, ami a listát
 // megváltoztatja (könyv létrehozása, módosítása, törlése, kölcsönzés, visszavétel).
-export const BOOK_LIST_CACHE_KEY = "books:list";
+export const BOOK_LIST_CACHE_KEY = "books:all";
 
 export class BookService {
   constructor(
